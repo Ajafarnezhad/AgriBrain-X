@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgriBrain-X — explore crop stress, solar panel tilt and agrivoltaic economics.">
+  <title>AgriBrain-X · Field Intelligence Studio</title>
+  <link rel="icon" href="{{ url_for('static', filename='brand.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script id="initial-data" type="application/json">{{ initial | tojson }}</script>
+  <script type="module" src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</head>
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>{% endmacro %}
+{% macro slider(key, label, glyph, minimum, maximum, step, value) %}
+<label class="slider" for="{{ key }}"><span>{{ icon(glyph) }} {{ label }}</span><output id="out-{{ key }}" for="{{ key }}">{{ value }}</output>
+<input id="{{ key }}" name="{{ key }}" type="range" min="{{ minimum }}" max="{{ maximum }}" step="{{ step }}" value="{{ value }}"></label>
+{% endmacro %}
+<body>
+  <a href="#main" class="skip">Skip to dashboard</a>
+  <header class="top"><div class="top-inner">
+    <a href="#overview" class="brand" aria-label="AgriBrain-X overview"><span class="brand-logo">{{ icon('sprout') }}</span><span><strong>AgriBrain<span>-X</span></strong><small>FIELD INTELLIGENCE STUDIO</small></span></a>
+    <div class="top-right"><span class="version">v1.0 / RESEARCH EDITION</span><span class="status-pill"><i></i>{{ 'LTC checkpoint' if engine == 'ltc' else 'Demo engine' }}</span></div>
+  </div></header>
+  <main class="shell" id="main">
+    <div class="mast"><span>WORKSPACE <b>/</b> AGRIVOLTAICS</span><span class="mast-right">{{ icon('layers') }} SCENARIO WORKBENCH</span></div>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content"><span class="eyebrow"><i></i> AGRIVOLTAIC SIMULATION STUDIO</span>
+      <h1 id="hero-title">One field.<br><em>Two harvests.</em></h1>
+      <p>Explore the trade-offs between crop protection and solar yield, from a single panel decision to a multi-year scenario.</p></div>
+      <span class="hero-tag">01 / FIELD ARRAY <i></i> SIMULATED SCENE</span>
+    </section>
+    <nav class="navigation" aria-label="Workspace views">
+      {% for page, label, glyph in [('overview','Field monitor','grid'),('seasonal','Seasonal lab','trend'),('energy','Energy outlook','bolt'),('finance','Financial model','wallet')] %}
+      <a href="#{{ page }}" data-view="{{ page }}" {% if loop.first %}aria-current="page"{% endif %}>{{ icon(glyph) }} {{ label }}</a>
+      {% endfor %}
+    </nav>
+    <section id="view-overview" class="view" aria-labelledby="live-title">
+      <div class="section-head"><div><span class="kicker">01 / CONTROL DESK</span><h2 id="live-title">Field monitor</h2><p>Set the conditions and inspect the controller’s recommendation.</p></div><button id="export" class="secondary" type="button">{{ icon('download') }} Export report</button></div>
+      <div class="metrics" aria-live="polite">
+        <article class="metric"><div><span class="tile amber">{{ icon('activity') }}</span><span class="metric-tag">01 / INDEX</span></div><p>Crop stress</p><strong id="risk">—</strong><small id="risk-note">Normalized stress estimate</small></article>
+        <article class="metric"><div><span class="tile mint">{{ icon('tilt') }}</span><span class="metric-tag">02 / TILT</span></div><p>Recommended tilt</p><strong id="angle">—</strong><small id="angle-note">Relative to current tilt</small></article>
+        <article class="metric"><div><span class="tile blue">{{ icon('sprout') }}</span><span class="metric-tag">03 / MODE</span></div><p>Operating mode</p><strong class="mode" id="mode">—</strong><small id="mode-note">Adaptive control policy</small></article>
+      </div>
+      <div class="dashboard">
+        <article class="card"><div class="card-head"><div><span class="kicker">INPUT PARAMETERS</span><h3>Environmental conditions</h3></div><span class="mini-pill">SIMULATED</span></div>
+          <form id="conditions">
+            <div class="sliders">{{ slider('sun','Solar irradiance','sun',0,1,0.01,0.78) }}{{ slider('temperature','Ambient temperature','temp',0,1,0.01,0.64) }}{{ slider('moisture','Soil moisture','drop',0,1,0.01,0.41) }}{{ slider('duration','Persistence','clock',1,60,1,15) }}{{ slider('current_angle','Current panel tilt','tilt',0,180,1,35) }}</div>
+            <div class="switches"><label>{{ icon('rain') }} Rain <input name="rain" type="checkbox"></label><label>{{ icon('moon') }} Night / frost <input name="frost" type="checkbox"></label></div>
+            <button class="primary" type="submit">Run field analysis {{ icon('arrow') }}</button>
+          </form>
+        </article>
+        <article class="card actuator"><div class="card-head"><div><span class="kicker">DECISION OUTPUT</span><h3>Panel orientation</h3></div><span class="mini-pill dark-pill"><i></i> ENGINE READY</span></div>
+          <svg class="dial" viewBox="0 0 460 226" role="img" aria-label="Simulated panel tilt diagram">
+            <defs><pattern id="diagram-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="#8cb29f" stroke-opacity=".17"/></pattern><linearGradient id="panel-fill"><stop stop-color="#bae88c"/><stop offset="1" stop-color="#5fbb8a"/></linearGradient></defs>
+            <rect x="0" y="0" width="460" height="226" fill="url(#diagram-grid)"/>
+            <path d="M112 163a118 118 0 0 1 236 0" fill="none" stroke="#83a795" stroke-dasharray="2 5"/>
+            <line x1="87" y1="163" x2="373" y2="163" stroke="#83a795" stroke-opacity=".6"/>
+            <path d="M230 163v33m-62 0h124" stroke="#a2b7a9" stroke-width="3" stroke-linecap="round"/>
+            <path id="dial-current" d="M230 163h104" stroke="#e4cb87" stroke-dasharray="4 5" stroke-width="2"/>
+            <g id="dial-panel"><rect x="173" y="153" width="114" height="20" rx="4" fill="url(#panel-fill)" stroke="#dcffc3"/><path d="M179 163h102m-86-9v18m18-18v18m34-18v18m18-18v18" stroke="#306c56" stroke-opacity=".55"/></g>
+            <circle cx="230" cy="163" r="7" fill="#173b30" stroke="#d2ecb8" stroke-width="2"/>
+            <text x="366" y="151">0°</text><text x="222" y="34">90°</text><text x="77" y="151">180°</text>
+          </svg>
+          <div class="dial-legend"><span><i></i> Recommended</span><span><i></i> Current position</span></div>
+          <div class="decision"><div class="tile dark-tile">{{ icon('info') }}</div><div><strong>Decision brief</strong><p id="decision-message">—</p></div></div>
+        </article>
+      </div>
+      <p id="field-error" class="error" role="alert" hidden></p>
+    </section>
+    {% for page, number, tag, heading, description in [
+      ('seasonal','02','SYNTHETIC WEATHER','Seasonal lab','Replay a reproducible weather sequence and inspect monthly stress.'),
+      ('energy','03','YIELD PLANNING','Energy outlook','Compare cumulative generation under one shared set of assumptions.'),
+      ('finance','04','INVESTMENT SCENARIO','Financial model','Compare illustrative cash flow, operating assumptions and simple payback.') ] %}
+    <section id="view-{{ page }}" class="view" aria-labelledby="title-{{ page }}" hidden>
+      <div class="section-head"><div><span class="kicker">{{ number }} / {{ tag }}</span><h2 id="title-{{ page }}">{{ heading }}</h2><p>{{ description }}</p></div><span class="mini-pill view-badge">{{ 'SYNTHETIC DATA' if page == 'seasonal' else 'SCENARIO ESTIMATE' }}</span></div>
+      <div class="metrics" data-metrics aria-live="polite"></div>
+      <div class="dashboard scenario-layout">
+        <article class="card scenario-card"><div class="card-head"><div><span class="kicker">SCENARIO BUILDER</span><h3>{{ 'Weather setup' if page == 'seasonal' else 'Array setup' }}</h3></div></div>
+          <form data-scenario="{{ page }}">
+            <label for="{{ page }}-years">Horizon <span>years</span><input id="{{ page }}-years" name="years" type="number" min="1" max="25" step="1" value="{{ 3 if page == 'seasonal' else 8 }}" required></label>
+            {% if page == 'seasonal' %}<label for="seasonal-seed">Weather seed <span>0–4294967295</span><input id="seasonal-seed" name="seed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
+            {% else %}<label for="{{ page }}-panels">Solar panels <span>550 W each</span><input id="{{ page }}-panels" name="panels" type="number" min="1" max="100000" step="1" value="2400" required></label>{% endif %}
+            {% if page == 'finance' %}<label for="finance-capex">Fixed capital cost <span>USD per watt</span><input id="finance-capex" name="capex_per_watt" type="number" min="0.5" max="2" step="0.01" value="0.95" required></label>{% endif %}
+            <button class="primary" type="submit">Run scenario {{ icon('arrow') }}</button>
+          </form><p class="scenario-note" data-note></p><p class="error" data-error role="alert" hidden></p>
+        </article>
+        <article class="card chart-card"><div class="card-head"><div><span class="kicker">SCENARIO OUTPUT</span><h3 data-chart-title>Projection</h3></div><span class="mini-pill" data-chart-unit></span></div>
+          <div class="chart" data-chart></div><div class="chart-legend" data-legend></div>
+          <div class="breakdown" data-breakdown hidden></div>
+        </article>
+      </div>
+    </section>
+    {% endfor %}
+    <noscript><p class="error">Enable JavaScript to run scenarios in the dashboard. The JSON API is available independently.</p></noscript>
+    <footer><span><strong>AgriBrain-X</strong> / Field Intelligence Studio</span><span>Research simulation only · No hardware control</span></footer>
+  </main>
+</body>
+</html>

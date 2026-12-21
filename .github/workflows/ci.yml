@@ -1,0 +1,64 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip wheel --no-deps -w dist .
+      - run: python -m pip install dist/*.whl
+      - run: python -m unittest discover -s tests -v
+      - run: node --check src/agribrain/static/dashboard.js && node --check src/agribrain/static/charts.js
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.11'
+        with:
+          name: agribrain-wheel
+          path: dist/*.whl
+  checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install '.[ml]'
+      - run: AGRI_TEST_LTC=1 python -m unittest discover -s tests -v
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install .
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify dashboard and generate screenshots
+        run: |
+          python -m agribrain.cli > /tmp/agribrain.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 15 --retry-connrefused --silent http://127.0.0.1:4561/api/health
+          npm run screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-screenshots
+          path: docs/screenshots/*.png

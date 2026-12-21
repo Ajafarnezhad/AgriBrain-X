@@ -1,0 +1,16 @@
+name: Bug report
+description: Report an issue in the dashboard or JSON API
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the view or endpoint, exact inputs, engine, and the actual vs expected result.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python, browser, version
+    validations:
+      required: true

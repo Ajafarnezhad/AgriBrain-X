@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agribrain-x"
+version = "1.0.0"
+description = "An interactive agrivoltaic scenario simulator and planning dashboard"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["Flask>=3.1,<4"]
+
+[project.optional-dependencies]
+ml = ["torch>=2.6,<3", "ncps==1.0.1"]
+
+[project.scripts]
+agribrain = "agribrain.cli:main"
+
+[tool.setuptools.package-data]
+agribrain = ["templates/*.html", "static/*", "weights/*.pth"]
